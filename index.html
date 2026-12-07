@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>إعادة تدوير المخلفات الإلكترونية وتوزيعها المكاني في إقليم القاهرة الكبرى | Samar Mohamed</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Cairo', sans-serif; background-color: #f8fafc; color: #0f172a; }
+    .hero-pattern {
+      background-color: #064e3b;
+      background-image: radial-gradient(rgba(16, 185, 129, 0.16) 1px, transparent 1px),
+                        radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+      background-size: 28px 28px;
+      background-position: 0 0, 14px 14px;
+    }
+    #gis-map { height: 480px; width: 100%; border-radius: 1rem; z-index: 10; }
+    .card-hover { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .card-hover:hover { transform: translateY(-3px); box-shadow: 0 10px 24px -6px rgba(6, 78, 59, 0.15); }
+    .leaflet-popup-content-wrapper { border-radius: 12px; font-family: 'Cairo', sans-serif; text-align: right; }
+  </style>
+</head>
+<body class="antialiased">
+
+  <!-- الهيدر -->
+  <header class="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <a href="#top" class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-800 text-white flex items-center justify-center font-black text-lg">GIS</div>
+        <div>
+          <span class="font-extrabold text-emerald-950 text-sm sm:text-base block leading-tight">المخلفات الإلكترونية بالقاهرة الكبرى</span>
+          <span class="text-xs text-slate-500">دراسة تحليلية بنظم المعلومات الجغرافية</span>
+        </div>
+      </a>
+      <nav class="hidden lg:flex items-center gap-5 text-sm font-bold text-slate-700">
+        <a href="#videos" class="hover:text-emerald-700">الفيديوهات الثلاثة</a>
+        <a href="#process" class="hover:text-emerald-700">مراحل التدوير</a>
+        <a href="#gis-section" class="hover:text-emerald-700">الخريطة التفاعلية</a>
+        <a href="#maps-atlas" class="hover:text-emerald-700">خرائط الدراسة</a>
+        <a href="#suitability" class="hover:text-emerald-700">نموذج الملاءمة</a>
+        <a href="#findings" class="hover:text-emerald-700">النتائج والتوصيات</a>
+        <a href="#abstract" class="hover:text-emerald-700">الملخص</a>
+      </nav>
+    </div>
+  </header>
+  <section id="top" class="hero-pattern text-white py-14 sm:py-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="inline-flex items-center gap-2 bg-white/10 border border-white/20 rounded-full px-4 py-1.5 text-xs sm:text-sm font-semibold mb-5">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span>جامعة القاهرة • كلية الآداب • قسم المساحة ونظم المعلومات الجغرافية واستشعار عن بعد</span>
+      </div>
+      <div class="grid lg:grid-cols-12 gap-8 items-center">
+        <div class="lg:col-span-8">
+          <h1 class="text-3xl sm:text-4xl lg:text-5xl font-black leading-tight mb-4">
+            إعادة تدوير المخلفات الإلكترونية وتوزيعها المكاني في إقليم القاهرة الكبرى
+          </h1>
+          <p class="text-emerald-100 text-lg font-semibold mb-6">
+            دراسة تحليلية باستخدام نظم المعلومات الجغرافية (GIS) — جغرافية التعدين والصناعة
+          </p>
+          <div class="flex flex-wrap gap-3 text-sm">
+            <div class="bg-emerald-950/60 border border-emerald-500/30 px-4 py-2 rounded-xl">
+              <span class="text-emerald-300 block text-xs">إعداد الباحثة</span>
+              <span class="font-extrabold">Samar Mohamed</span>
+            </div>
+            <div class="bg-emerald-950/60 border border-emerald-500/30 px-4 py-2 rounded-xl">
+              <span class="text-emerald-300 block text-xs">إشراف</span>
+              <span class="font-extrabold">د. محمود أحمد عويس</span>
+            </div>
+            <div class="bg-emerald-950/60 border border-emerald-500/30 px-4 py-2 rounded-xl">
+              <span class="text-emerald-300 block text-xs">العام الجامعي</span>
+              <span class="font-extrabold">2026 / 2027</span>
+            </div>
+          </div>
+        </div>
+        <div class="lg:col-span-4 bg-white/10 backdrop-blur border border-white/20 rounded-2xl p-5 grid grid-cols-2 gap-3">
+          <div class="bg-emerald-950/50 p-3.5 rounded-xl">
+            <div class="text-2xl font-black text-emerald-300">26.4</div>
+            <div class="text-xs text-emerald-100 mt-1">مليون نسمة سكان الإقليم (2025)</div>
+          </div>
+          <div class="bg-emerald-950/50 p-3.5 rounded-xl">
+            <div class="text-2xl font-black text-amber-300">+95%</div>
+            <div class="text-xs text-emerald-100 mt-1">هيمنة القطاع غير الرسمي</div>
+          </div>
+          <div class="bg-emerald-950/50 p-3.5 rounded-xl">
+            <div class="text-2xl font-black text-emerald-300">90 ألف</div>
+            <div class="text-xs text-emerald-100 mt-1">طن مخلفات إلكترونية سنوياً بمصر</div>
+          </div>
+          <div class="bg-emerald-950/50 p-3.5 rounded-xl">
+            <div class="text-2xl font-black text-amber-300">100×</div>
+            <div class="text-xs text-emerald-100 mt-1">تركيز الذهب بالهواتف مقارنة بالخام</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section id="videos" class="py-14 bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
+        <div>
+          <span class="text-emerald-700 font-extrabold text-sm">العروض المرئية للدراسة</span>
+          <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">فيديوهات التوزيع المكاني ومسار إعادة التدوير (3 مقاطع)</h2>
+        </div>
+       
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-6">
+        <!-- فيديو 1 -->
+        <div class="bg-slate-900 rounded-2xl overflow-hidden border border-slate-800 shadow-lg flex flex-col">
+          <div class="aspect-video bg-black">
+            <video id="vid-0" class="w-full h-full object-contain" controls preload="metadata" src="WhatsApp Video 2026-12-07 at 11.01.39 AM.mp4"></video>
+          </div>
+          <div class="p-4 text-white flex-1">
+            <span class="text-xs font-bold text-emerald-400">المقطع الأول • 19 ثانية (228229.mp4)</span>
+            <h3 class="font-extrabold text-base mt-1">التوزيع المكاني المصنّف للمنشآت</h3>
+            <p class="text-xs text-slate-300 mt-1">القيمة المعدنية للهواتف وتصنيف المواقع إلى: تجميع، معالجة، وإعادة تدوير.</p>
+          </div>
+        </div>
+
+        <!-- فيديو 2 -->
+        <div class="bg-slate-900 rounded-2xl overflow-hidden border border-slate-800 shadow-lg flex flex-col">
+          <div class="aspect-video bg-black">
+            <video id="vid-1" class="w-full h-full object-contain" controls preload="metadata" src="WhatsApp Video 2026-12-07 at 11.01.34 AM.mp4"></video>
+          </div>
+          <div class="p-4 text-white flex-1">
+            <span class="text-xs font-bold text-emerald-400">المقطع الثاني • 50 ثانية (228151.mp4)</span>
+            <h3 class="font-extrabold text-base mt-1">مناطق التركز الصناعي (6 أكتوبر وأبو رواش)</h3>
+            <p class="text-xs text-slate-300 mt-1">تحليل كثافة النقاط وعوامل القرب من المناطق الصناعية وشبكات النقل.</p>
+          </div>
+        </div>
+
+        <!-- فيديو 3 -->
+        <div class="bg-slate-900 rounded-2xl overflow-hidden border border-slate-800 shadow-lg flex flex-col">
+          <div class="aspect-video bg-black">
+            <video id="vid-2" class="w-full h-full object-contain" controls preload="metadata" src="WhatsApp Video 2026-12-07 at 11.01.33 AM.mp4"></video>
+          </div>
+          <div class="p-4 text-white flex-1">
+            <span class="text-xs font-bold text-emerald-400">المقطع الثالث • 15 ثانية (228141.mp4)</span>
+            <h3 class="font-extrabold text-base mt-1">رحلة المخلف الإلكتروني واستخلاص المعادن</h3>
+            <p class="text-xs text-slate-300 mt-1">من المنزل ونقطة الجمع إلى مصنع التفكيك واستعادة النحاس والذهب والألومنيوم.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section id="process" class="py-14 bg-slate-50 border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="mb-8">
+        <span class="text-emerald-700 font-extrabold text-sm">الدليل التقني والاقتصاد الدائري</span>
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">مراحل إعادة التدوير والمواد المستردة</h2>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-5">
+        <button onclick="selectStage(0)" class="stage-btn text-right p-3.5 rounded-xl border-2 border-emerald-700 bg-emerald-50">
+          <span class="text-xs font-extrabold text-emerald-700 block">01</span>
+          <span class="font-extrabold text-slate-900 text-sm">الجمع والنقل</span>
+        </button>
+        <button onclick="selectStage(1)" class="stage-btn text-right p-3.5 rounded-xl border border-slate-200 bg-white">
+          <span class="text-xs font-extrabold text-slate-500 block">02</span>
+          <span class="font-extrabold text-slate-900 text-sm">الفرز والتصنيف</span>
+        </button>
+        <button onclick="selectStage(2)" class="stage-btn text-right p-3.5 rounded-xl border border-slate-200 bg-white">
+          <span class="text-xs font-extrabold text-slate-500 block">03</span>
+          <span class="font-extrabold text-slate-900 text-sm">التفكيك اليدوي</span>
+        </button>
+        <button onclick="selectStage(3)" class="stage-btn text-right p-3.5 rounded-xl border border-slate-200 bg-white">
+          <span class="text-xs font-extrabold text-slate-500 block">04</span>
+          <span class="font-extrabold text-slate-900 text-sm">التقطيع والفصل</span>
+        </button>
+        <button onclick="selectStage(4)" class="stage-btn text-right p-3.5 rounded-xl border border-slate-200 bg-white col-span-2 sm:col-span-1">
+          <span class="text-xs font-extrabold text-slate-500 block">05</span>
+          <span class="font-extrabold text-slate-900 text-sm">الاستخلاص والتنقية</span>
+        </button>
+      </div>
+
+      <div id="stage-detail" class="bg-white rounded-2xl p-6 border border-slate-200 mb-8 shadow-sm">
+        <h3 class="text-lg font-black text-slate-900">01. الجمع الآمن من المنازل والمؤسسات</h3>
+        <p class="text-sm text-slate-700 mt-1.5">تجميع الأجهزة التالفة من القطاع المنزلي (23% من المخلفات بمصر) والوزارات والبنوك عبر نقاط التسليم ومبادرة (E-Tadweer) ونقلها لمنشآت مرخصة.</p>
+      </div>
+
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-4 rounded-xl border border-slate-200">
+          <span class="font-black text-slate-900 block">الذهب والفضة والبلاديوم</span>
+          <span class="text-xs text-slate-600 mt-1 block">من لوحات الدوائر المطبوعة (PCBs) ونقاط التلامس الدقيقة.</span>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200">
+          <span class="font-black text-slate-900 block">النحاس والألومنيوم</span>
+          <span class="text-xs text-slate-600 mt-1 block">يُفصلان بالتيارات الدوامة، ويوفر تدوير الألومنيوم 95% من الطاقة.</span>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200">
+          <span class="font-black text-slate-900 block">العناصر الأرضية النادرة</span>
+          <span class="text-xs text-slate-600 mt-1 block">النيوديميوم والديسبروسيوم واللانثانوم في الشاشات والمغناطيسات.</span>
+        </div>
+        <div class="bg-red-50 p-4 rounded-xl border border-red-200">
+          <span class="font-black text-red-950 block">المواد الخطرة (الرصاص والزئبق)</span>
+          <span class="text-xs text-red-900 mt-1 block">تُعزل لحماية الجهاز العصبي والكلى ومنع انفجار بطاريات الليثيوم.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+ 
+
+  <!-- 4. أطلس خرائط الدراسة الخمس -->
+<!-- 4. أطلس خرائط الدراسة -->
+  <section id="maps-atlas" class="py-14 bg-slate-50 border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
+        <div>
+          <span class="text-emerald-700 font-extrabold text-sm">المخرجات الكارتوجرافية (عمل الباحثة باستخدام نظم المعلومات الجغرافية)</span>
+          <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">خرائط الدراسة (الأشكال 1 إلى 5)</h2>
+          <p class="text-slate-600 text-sm mt-1">استعراض خرائط الدراسة المخرجة من نظم المعلومات الجغرافية.</p>
+        </div>
+        <label class="inline-flex items-center gap-2 bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl cursor-pointer shadow-sm">
+          <span>🖼️ تغيير صور خرائط البحث</span>
+          <input type="file" accept="image/*" multiple class="hidden" onchange="loadUserMapImages(event)" />
+        </label>
+      </div>
+
+      <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- الشكل 3 -->
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm card-hover">
+          <div class="p-3 bg-slate-100 border-b border-slate-200">
+            <div id="map-plate-3" class="w-full h-64 bg-white rounded-xl border border-slate-300 p-2 flex items-center justify-center overflow-hidden">
+              <img src="Layout1.jpg" alt="منطقة الدراسة: إقليم القاهرة الكبرى" class="max-w-full max-h-full w-auto h-auto object-contain rounded-lg" />
+            </div>
+          </div>
+          <div class="p-4">
+            <span class="text-xs font-extrabold text-emerald-700">الشكل (1)</span>
+            <h3 class="font-extrabold text-slate-900 text-base">منطقة الدراسة: إقليم القاهرة الكبرى</h3>
+            <p class="text-xs text-slate-600 mt-1">محافظات القاهرة والجيزة والقليوبية بامتدادها الحضري والصحراوي.</p>
+          </div>
+        </div>
+
+        <!-- الشكل 4 -->
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm card-hover">
+          <div class="p-3 bg-slate-100 border-b border-slate-200">
+            <div id="map-plate-4" class="w-full h-64 bg-white rounded-xl border border-slate-300 p-2 flex items-center justify-center overflow-hidden">
+              <img src="Layout2.jpg" alt="مواقع منشآت الجمع والتدوير الموثقة" class="max-w-full max-h-full w-auto h-auto object-contain rounded-lg" />
+            </div>
+          </div>
+          <div class="p-4">
+            <span class="text-xs font-extrabold text-emerald-700">الشكل (2)</span>
+            <h3 class="font-extrabold text-slate-900 text-base">مواقع منشآت الجمع والتدوير الموثقة</h3>
+            <p class="text-xs text-slate-600 mt-1">توزع المنشآت الأربع في البساتين، العجوزة، الخانكة، والنزهة.</p>
+          </div>
+        </div>
+
+        <!-- الشكل 5 -->
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm card-hover">
+          <div class="p-3 bg-slate-100 border-b border-slate-200">
+            <div id="map-plate-5" class="w-full h-64 bg-white rounded-xl border border-slate-300 p-2 flex items-center justify-center overflow-hidden">
+              <img src="Layout3.jpg" alt="التوزيع المكاني بثلاث فئات وظيفية" class="max-w-full max-h-full w-auto h-auto object-contain rounded-lg" />
+            </div>
+          </div>
+          <div class="p-4">
+            <span class="text-xs font-extrabold text-emerald-700">الشكل (3)</span>
+            <h3 class="font-extrabold text-slate-900 text-base">التوزيع المكاني بثلاث فئات وظيفية</h3>
+            <p class="text-xs text-slate-600 mt-1">تصنيف المواقع حسب مستوى التقدم في سلسلة التدوير واستخلاص المعادن.</p>
+          </div>
+        </div>
+
+        <!-- الشكل 6 -->
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm card-hover">
+          <div class="p-3 bg-slate-100 border-b border-slate-200">
+            <div id="map-plate-6" class="w-full h-64 bg-white rounded-xl border border-slate-300 p-2 flex items-center justify-center overflow-hidden">
+              <img src="Layout3.jpg" alt="النطاقات المحيطة بمواقع الجمع والتدوير" class="max-w-full max-h-full w-auto h-auto object-contain rounded-lg" />
+            </div>
+          </div>
+          <div class="p-4">
+            <span class="text-xs font-extrabold text-emerald-700">الشكل (4)</span>
+            <h3 class="font-extrabold text-slate-900 text-base">النطاقات المحيطة بمواقع الجمع والتدوير</h3>
+            <p class="text-xs text-slate-600 mt-1">تداخل التغطية في التجمعين الغربي والجنوبي مقابل فراغات واسعة في الأطراف.</p>
+          </div>
+        </div>
+
+        <!-- الشكل 7 -->
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm card-hover md:col-span-2">
+          <div class="p-3 bg-slate-100 border-b border-slate-200">
+            <div id="map-plate-7" class="w-full h-72 sm:h-80 bg-white rounded-xl border border-slate-300 p-2 flex items-center justify-center overflow-hidden">
+              <img src="Layout4.jpg" alt="نموذج الملاءمة المكانية لإنشاء موقع لتجميع ومعالجة مخلفات المعادن" class="max-w-full max-h-full w-auto h-auto object-contain rounded-lg" />
+            </div>
+          </div>
+          <div class="p-4">
+            <span class="text-xs font-extrabold text-emerald-700">الشكل (5) — المخرج النهائي</span>
+            <h3 class="font-extrabold text-slate-900 text-base">نموذج الملاءمة المكانية لإنشاء موقع لتجميع ومعالجة مخلفات المعادن</h3>
+            <p class="text-xs text-slate-600 mt-1">أعلى ملاءمة (الوزن 6) في القطاع الشرقي والشمالي الشرقي حول قلب الإقليم، وتنخفض تدريجياً إلى (الوزن 3) في أقصى الجنوب الغربي.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. نموذج الملاءمة المكانية التفاعلي -->
+   <section id="suitability" class="py-14 bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="mb-8">
+        <span class="text-emerald-700 font-extrabold text-sm">التراكب المرجح (Weighted Overlay)</span>
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">تحليل درجات أوزان الملاءمة المكانية</h2>
+      </div>
+
+      <div class="grid lg:grid-cols-12 gap-8 items-center">
+        <div class="lg:col-span-6 space-y-3">
+          <button onclick="selectWeight(6)" id="w-btn-6" class="w-full text-right p-4 rounded-2xl border-2 border-emerald-800 bg-emerald-950 text-white">
+            <div class="flex justify-between font-black"><span>الوزن (6) — ملاءمة مثالية</span><span>القطاع الشرقي والشمالي الشرقي</span></div>
+            <p class="text-xs text-emerald-100 mt-1">أعلى قرب من مصادر التوليد الكثيفة وشبكات الطرق الرئيسية حول قلب الإقليم.</p>
+          </button>
+          <button onclick="selectWeight(5)" id="w-btn-5" class="w-full text-right p-4 rounded-2xl border border-slate-200 bg-white">
+            <div class="flex justify-between font-black text-slate-900"><span>الوزن (5) — ملاءمة مرتفعة</span><span>محيط قلب الإقليم</span></div>
+            <p class="text-xs text-slate-600 mt-1">النطاقات الانتقالية من الشرق والشمال؛ مناسبة لمحطات الفرز والتجميع الوسيطة.</p>
+          </button>
+          <button onclick="selectWeight(4)" id="w-btn-4" class="w-full text-right p-4 rounded-2xl border border-slate-200 bg-white">
+            <div class="flex justify-between font-black text-slate-900"><span>الوزن (4) — ملاءمة متوسطة</span><span>القطاع الجنوبي الغربي</span></div>
+            <p class="text-xs text-slate-600 mt-1">نطاقات متباعدة نسبياً عن مراكز الاستهلاك مما يرفع تكلفة النقل.</p>
+          </button>
+          <button onclick="selectWeight(3)" id="w-btn-3" class="w-full text-right p-4 rounded-2xl border border-slate-200 bg-white">
+            <div class="flex justify-between font-black text-slate-900"><span>الوزن (3) — ملاءمة منخفضة</span><span>أقصى الجنوب الغربي</span></div>
+            <p class="text-xs text-slate-600 mt-1">الامتدادات الصحراوية البعيدة؛ تقل فيها جاذبية التوطين الاقتصادي.</p>
+          </button>
+        </div>
+        <div class="lg:col-span-6 bg-slate-50 p-6 rounded-2xl border border-slate-200">
+          <div id="weight-explanation" class="mb-5">
+            <h3 class="text-lg font-black text-slate-900">التحليل التخطيطي للوزن (6)</h3>
+            <p class="text-sm text-slate-700 mt-1.5 leading-relaxed">يكشف النموذج عن مساحات غير مستغلة ذات ملاءمة عالية في القطاع الشرقي والشمالي الشرقي قرب الطرق الرئيسية، تمثل الموقع الأنسب لإنشاء منشآت معالجة جديدة دون التداخل مع المناطق السكنية.</p>
+          </div>
+          <div class="h-52"><canvas id="suitabilityChart"></canvas></div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section id="findings" class="py-14 bg-slate-50 border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-6">أبرز النتائج المكانية والتوصيات التخطيطية</h2>
+      <div class="grid md:grid-cols-3 gap-5 mb-8">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200">
+          <span class="text-xs font-black text-emerald-700">نتيجة 01</span>
+          <h3 class="font-extrabold text-slate-900 mt-1">التركز الشرقي والشمالي الشرقي</h3>
+          <p class="text-xs sm:text-sm text-slate-600 mt-1.5">تركز المنشآت قرب الكثافات السكانية والمؤسسية لتقليل مسافة النقل مع تراكم الأعباء البيئية.</p>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200">
+          <span class="text-xs font-black text-emerald-700">نتيجة 02</span>
+          <h3 class="font-extrabold text-slate-900 mt-1">تداخل النطاقات وفراغ الأطراف</h3>
+          <p class="text-xs sm:text-sm text-slate-600 mt-1.5">تكرار تغطية الخدمة في الغرب (العجوزة) والجنوب (البساتين) مقابل حرمان الأطراف البعيدة.</p>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200">
+          <span class="text-xs font-black text-emerald-700">نتيجة 03</span>
+          <h3 class="font-extrabold text-slate-900 mt-1">هيمنة النشاط غير الرسمي (+95%)</h3>
+          <p class="text-xs sm:text-sm text-slate-600 mt-1.5">خضوع مواقع الورش لعوامل تاريخية وشبكات الوسطاء بدلاً من المعايير التخطيطية.</p>
+        </div>
+      </div>
+
+      <div class="bg-white p-6 rounded-2xl border border-slate-200">
+        <h3 class="font-black text-lg text-slate-900 mb-4">التوصيات الست للدراسة</h3>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs sm:text-sm text-slate-700">
+          <div class="p-3 bg-slate-50 rounded-xl"><strong>1. توجيه المنشآت الجديدة:</strong> نحو الأراضي غير المستغلة ذات الوزن (6) بالقطاع الشرقي والشمالي الشرقي.</div>
+          <div class="p-3 bg-slate-50 rounded-xl"><strong>2. سد الفراغات الخدمية:</strong> إنشاء نقاط تجميع صغيرة بالأطراف الجنوبية الغربية والشمالية الشرقية.</div>
+          <div class="p-3 bg-slate-50 rounded-xl"><strong>3. التخصص الوظيفي:</strong> توزيع مراحل التدوير بين المنشآت المتقاربة لتقليل التداخل.</div>
+          <div class="p-3 bg-slate-50 rounded-xl"><strong>4. دمج القطاع غير الرسمي:</strong> تسهيل ترخيص الورش الصغيرة وربطها بالمصانع المعتمدة.</div>
+          <div class="p-3 bg-slate-50 rounded-xl"><strong>5. قاعدة بيانات مكانية دورية:</strong> تحديث سنوي لمواقع المنشآت وأحجام نشاطها الفعلي.</div>
+          <div class="p-3 bg-slate-50 rounded-xl"><strong>6. معايير مكانية للترخيص:</strong> اشتراط البعد عن السكن والقرب من المحاور المرورية.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section id="abstract" class="py-14 bg-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid lg:grid-cols-2 gap-6 mb-8">
+        <div class="bg-slate-50 p-6 rounded-2xl border border-slate-200">
+          <h3 class="text-lg font-black text-slate-900 mb-2">ملخص البحث</h3>
+          <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+            تناول البحث مشكلة المخلفات الإلكترونية في إقليم القاهرة الكبرى باستخدام نظم المعلومات الجغرافية (التصنيف، تحليل النطاقات المحيطة Buffer، والتراكب المرجح Weighted Overlay)، وكشف عن تركز المواقع في القطاع الشرقي والشمالي الشرقي وتداخل نطاقات الخدمة داخل التجمعات مقابل فراغات واسعة بالأطراف، مقترحاً توجيه المنشآت الجديدة للمواقع الأعلى ملاءمة ودمج القطاع غير الرسمي.
+          </p>
+        </div>
+        <div dir="ltr" class="bg-slate-50 p-6 rounded-2xl border border-slate-200 text-left">
+          <h3 class="text-lg font-black text-slate-900 mb-2">Abstract</h3>
+          <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+            This study analyses the spatial distribution of e-waste collection and recycling sites across the Greater Cairo Region using GIS classification, buffer analysis, and weighted overlay. Results reveal an eastern and north-eastern concentration alongside overlapping service buffers and peripheral gaps, recommending new facilities in optimal suitability zones and formalizing the informal sector.
+          </p>
+        </div>
+      </div>
+      <div class="text-center text-xs text-slate-500 pt-6 border-t border-slate-200">
+        إعداد الباحثة: <strong>Samar Mohamed</strong> • إشراف: <strong>د. محمود أحمد عويس</strong> • قسم المساحة ونظم المعلومات الجغرافية واستشعار عن بعد — كلية الآداب — جامعة القاهرة (2026/2027)
+      </div>
+    </div>
+  </section>
+
+  <script>
+    // تحميل الفيديوهات الثلاثة من جهاز المستخدم
+    function attachAllVideos(event) {
+      const files = Array.from(event.target.files);
+      const targetNames = ['228229.mp4', '228151.mp4', '228141.mp4'];
+      files.forEach((file, idx) => {
+        const url = URL.createObjectURL(file);
+        const matchIdx = targetNames.indexOf(file.name);
+        if (matchIdx !== -1) {
+          document.getElementById(`vid-${matchIdx}`).src = url;
+        } else if (idx < 3) {
+          document.getElementById(`vid-${idx}`).src = url;
+        }
+      });
+    }
+
+    // إرفاق صور الخرائط الخمس
+    function loadUserMapImages(event) {
+      const files = Array.from(event.target.files);
+      const plateIds = ['map-plate-3', 'map-plate-4', 'map-plate-5', 'map-plate-6', 'map-plate-7'];
+      files.slice(0, 5).forEach((file, idx) => {
+        const url = URL.createObjectURL(file);
+        document.getElementById(plateIds[idx]).innerHTML = `<img src="${url}" class="w-full h-full object-contain bg-white rounded-lg" />`;
+      });
+    }
+    const stageTexts = [
+      { t: "01. الجمع الآمن من المنازل والمؤسسات", d: "تجميع الأجهزة التالفة من القطاع المنزلي (23% من المخلفات بمصر) والوزارات والبنوك عبر نقاط التسليم ومبادرة (E-Tadweer) ونقلها لمنشآت مرخصة." },
+      { t: "02. الفرز والتصنيف الأولي", d: "فرز الأجهزة يدوياً وبأجهزة الاستشعار لفصل الأجهزة الصالحة لإعادة الاستخدام عن المكونات القابلة للتدوير وعزل بطاريات الليثيوم القابلة للاشتعال." },
+      { t: "03. التفكيك اليدوي للمكونات الدقيقة", d: "استخراج لوحات الدوائر المطبوعة (PCBs) والأقراص الصلبة ومصادر الطاقة والشاشات للحفاظ على المعادن الثمينة." },
+      { t: "04. التقطيع والفصل المغناطيسي والتيارات الدوامة", d: "تقطيع الأجزاء إلى (20–100 مم)، وفصل المعادن الحديدية بالمغناطيس وغير الحديدية كالنحاس والألومنيوم بالتيارات الدوامة." },
+      { t: "05. الاستخلاص والتنقية", d: "صهر وتكرير المعادن المستخلصة لإعادتها كمواد خام ثانوية تدعم الصناعة والاقتصاد الدائري." }
+    ];
+    function selectStage(i) {
+      document.querySelectorAll('.stage-btn').forEach((b, idx) => {
+        b.className = idx === i
+          ? "stage-btn text-right p-3.5 rounded-xl border-2 border-emerald-700 bg-emerald-50"
+          : "stage-btn text-right p-3.5 rounded-xl border border-slate-200 bg-white";
+      });
+      document.getElementById('stage-detail').innerHTML = `<h3 class="text-lg font-black text-slate-900">${stageTexts[i].t}</h3><p class="text-sm text-slate-700 mt-1.5">${stageTexts[i].d}</p>`;
+    }
+
+    // الخريطة التفاعلية Leaflet
+    const facilities = [
+      { id: 1, name: "المركز العربي للتخلص الآمن من المخلفات (ASW)", sector: "البساتين (الجنوب)", address: "13 شارع شريف سلامة، البساتين", lat: 29.97106, lng: 31.28816, color: "#047857" },
+      { id: 2, name: "تريبل ري لإعادة تدوير المخلفات الإلكترونية (Triple RE)", sector: "العجوزة (الغرب)", address: "6 شارع يحيى عبد العال، العجوزة", lat: 30.05200, lng: 31.20992, color: "#047857" },
+      { id: 3, name: "الشركة المصرية لتدوير المخلفات (إيكم)", sector: "الخانكة (الشمال)", address: "طريق الخانكة - السلام، القليوبية", lat: 30.19895, lng: 31.41226, color: "#047857" },
+      { id: 4, name: "شركة بداية لجمع ونقل وتدوير المخلفات", sector: "النزهة (الشرق)", address: "205 خلف يوسف تيتو، النزهة", lat: 30.13912, lng: 31.39170, color: "#d97706" }
+    ];
+    const map = L.map('gis-map').setView([30.085, 31.31], 10);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { attribution: '&copy; OpenStreetMap' }).addTo(map);
+    const buffersGroup = L.layerGroup().addTo(map);
+    const markerRefs = {};
+    let buffersVisible = true;
+
+    facilities.forEach(f => {
+      const m = L.circleMarker([f.lat, f.lng], { radius: 10, fillColor: f.color, color: '#fff', weight: 2, fillOpacity: 0.95 }).addTo(map);
+      m.bindPopup(`<div dir="rtl"><strong>${f.name}</strong><br><small>${f.address}</small><br><small>${f.lat}, ${f.lng}</small></div>`);
+      markerRefs[f.id] = m;
+      L.circle([f.lat, f.lng], { radius: 6500, color: f.color, weight: 1.5, fillColor: f.color, fillOpacity: 0.12 }).addTo(buffersGroup);
+
+      const btn = document.createElement('button');
+      btn.className = "w-full text-right p-2.5 rounded-xl bg-white hover:bg-emerald-50 border border-slate-200 text-xs";
+      btn.innerHTML = `<span class="text-emerald-700 font-bold block">${f.sector}</span><strong class="text-slate-900">${f.name}</strong>`;
+      btn.onclick = () => { map.setView([f.lat, f.lng], 13); markerRefs[f.id].openPopup(); };
+      document.getElementById('facilities-list').appendChild(btn);
+    });
+
+    function toggleBuffers() {
+      const btn = document.getElementById('toggle-buffer-btn');
+      if (buffersVisible) { map.removeLayer(buffersGroup); btn.textContent = "إظهار النطاقات المحيطة"; }
+      else { buffersGroup.addTo(map); btn.textContent = "إخفاء النطاقات المحيطة"; }
+      buffersVisible = !buffersVisible;
+    }
+    function resetMapView() { map.setView([30.085, 31.31], 10); map.closePopup(); }
+
+    // أوزان الملاءمة
+    const wInfo = {
+      6: "الوزن (6): أعلى درجات الملاءمة في القطاع الشرقي والشمالي الشرقي حول قلب الإقليم، ويكشف عن أراضٍ غير مستغلة قرب الطرق الرئيسية تمثل البديل الأمثل للتوسع.",
+      5: "الوزن (5): النطاقات المحيطة بقلب الإقليم من الشرق والشمال؛ ملائمة لإنشاء محطات فرز وتجميع وسيطة.",
+      4: "الوزن (4): القطاع الجنوبي الغربي؛ تنخفض فيه الجاذبية بسبب البعد النسبي عن مصادر التوليد وزيادة تكلفة النقل.",
+      3: "الوزن (3): أقصى الجنوب الغربي الصحراوي؛ أدنى درجات الملاءمة لبعده عن الكتلة العمرانية وشبكات النقل."
+    };
+    function selectWeight(w) {
+      [6, 5, 4, 3].forEach(v => {
+        const b = document.getElementById(`w-btn-${v}`);
+        b.className = v === w
+          ? "w-full text-right p-4 rounded-2xl border-2 border-emerald-800 bg-emerald-950 text-white"
+          : "w-full text-right p-4 rounded-2xl border border-slate-200 bg-white";
+        b.querySelector('div').className = v === w ? "flex justify-between font-black text-white" : "flex justify-between font-black text-slate-900";
+        b.querySelector('p').className = v === w ? "text-xs text-emerald-100 mt-1" : "text-xs text-slate-600 mt-1";
+      });
+      document.getElementById('weight-explanation').innerHTML = `<h3 class="text-lg font-black text-slate-900">التحليل التخطيطي للوزن (${w})</h3><p class="text-sm text-slate-700 mt-1.5 leading-relaxed">${wInfo[w]}</p>`;
+    }
+    new Chart(document.getElementById('informalChart'), {
+      type: 'bar',
+      data: {
+        labels: ['القليوبية', 'منشية ناصر', 'المعتمدية', 'باقي المحطات'],
+        datasets: [{ data: [28, 23, 16, 33], backgroundColor: ['#065f46', '#047857', '#10b981', '#94a3b8'], borderRadius: 6 }]
+      },
+      options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+    });
+
+    new Chart(document.getElementById('suitabilityChart'), {
+      type: 'doughnut',
+      data: {
+        labels: ['الوزن 6 (مثالية)', 'الوزن 5 (مرتفعة)', 'الوزن 4 (متوسطة)', 'الوزن 3 (منخفضة)'],
+        datasets: [{ data: [24, 34, 29, 13], backgroundColor: ['#065f46', '#84cc16', '#fdba74', '#991b1b'] }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { font: { family: 'Cairo', size: 11 } } } } }
+    });
+  </script>
+</body>
+</html>
